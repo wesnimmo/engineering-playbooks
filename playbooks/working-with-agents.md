@@ -49,6 +49,31 @@ A skill runs only when you invoke it (e.g. `/prepare-pr`). So it removes a repet
 
 Pattern for a **`prepare-pr`** skill: confirm you're on a feature branch → run lint, type-check, and tests and stop on failure → check for uncommitted files and commit-message format → draft the PR text → **stop** and hand back the push command. The `AGENTS.md` rule ("agents commit locally only") stays as the guardrail; the skill is the procedure that respects it.
 
+## Guardrail lines vs task lines
+
+Every line in a prompt is one of two kinds:
+
+- **Task line:** what to build (props, layout, sample values).
+- **Guardrail line:** keeps the agent inside the repo's rules ("Tailwind only," "no `'use client'`," "no data fetching").
+
+**If you keep writing the same guardrail line, it belongs in `AGENTS.md` or a rules file, not in the prompt.** When an agent breaks a rule your context files already state, that's a finding about those files (unclear, not loaded, wrong scope), not only about the agent. Counting guardrail lines is a cheap measure of how well your context files work: a tool that knows the repo should need close to none.
+
+## Separate generating from verifying
+
+The agent that wrote something remembers its choices and tends to defend them. **Run the check in a fresh chat**, and make it read-only: *"Compare X to Y. Do not edit any files. List the mismatches."* You decide what to fix. An agent that rewrites the file when you only asked for a list has skipped the check.
+
+## Measure before you decide
+
+A workflow rule you proposed is still a guess. Test competing approaches from the **same starting point** with the **same inputs**, score them the same way (guardrail lines, follow-up prompts, mismatches, checks passing first try, unrequested imports or behavior), and let the numbers write the ADR. One sample is evidence for that kind of case, not a law. (Mechanics: [Git Workflow](./git-workflow.md), "Experiments.")
+
+## Adopt tools when the work needs them
+
+A tool that changes folders, tokens, or dependencies (e.g. shadcn) is an **architecture decision**, so it gets an ADR, not a quick install. Adopt it at the first task that needs what it offers (e.g. the first accessible dialog or tooltip), not mid-way through unrelated work and not just because you like it. Record why, the folder conventions, the costs, and which existing rules change.
+
+## New tools are new autonomy
+
+Connecting an MCP server (e.g. Figma) gives the agent a new capability. Decide what it's for (reading a design to build or check against) and start read-only: the first use is "describe it, write no files." Plugins may add their own rules files; check `git status` after installing and read what was added.
+
 ## Start a new chat at a task boundary
 
 Start a fresh chat when a task, lesson, or feature is done, not only when the context meter is full. A long chat carries every detour and abandoned approach, and that history keeps influencing answers. Start the new chat **after** the records for the finished work are committed.

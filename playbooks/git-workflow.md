@@ -68,14 +68,91 @@ A rule in a doc ("CI must pass before merging") can be skipped. A platform rule 
 
 With required checks on, the merge button stays disabled until CI passes. That also makes it safer to let an agent push later: the worst it can do is open a PR you decline.
 
+## Check the scope before you commit
+
+```bash
+git diff --stat main <branch>      # every file the branch changed vs main
+```
+
+If the list has files you didn't expect, stop and find out why before committing or merging. An agent may have touched more than you asked.
+
+## Tell the story with commits
+
+Group changes into commits that read in order, e.g. `feat:` tokens → `test:` (red) → `feat:` component (green) → `docs:` ADR. Stage files by name (`git add <files>`) rather than `git add -A` when splitting. Check the result with:
+
+```bash
+git log --oneline main..HEAD      # commits on this branch that main doesn't have
+```
+
+## Experiments: compare two approaches fairly
+
+When you're choosing between two ways of doing something, build both and measure.
+
+- **Branch each experiment from `main`, never from the other experiment.** Otherwise the second one inherits the first one's work and the comparison is unfair.
+  ```bash
+  git switch main && git pull
+  git switch -c experiment/approach-a
+  # ...build, commit, push...
+  git switch main                     # back to the same starting point
+  git switch -c experiment/approach-b
+  ```
+- Same inputs, same checks, same scorecard on both. Keep the scorecard **outside** both branches so they don't conflict.
+- Open each as a **draft PR**. A draft can't be merged by accident, CI still runs, and it gives you a link to point at later. **Ready for review** turns a draft into a normal PR.
+- Compare side by side:
+  ```bash
+  git diff experiment/approach-a experiment/approach-b -- path/to/file
+  ```
+  or on GitHub: `compare/experiment/approach-a...experiment/approach-b`.
+
+## Land the winner on a clean branch
+
+Experiment branches are often messy. Copy the winner's files onto a fresh branch and commit them properly:
+
+```bash
+git switch main && git pull
+git switch -c feature/clean-name
+git restore --source=experiment/approach-b -- <file> <file> ...   # copies files, commits nothing
+git status                                                         # they show as changed
+```
+
+Then commit in story order, push, PR, merge as usual.
+
+## Close what you don't merge
+
+- Close the losing PR **and** any superseded PR without merging. Leave a comment with the reason and a cross-link: *"Superseded by #12"* or *"Lost the comparison; see ADR 0005."*
+- A PR's number is in its title and URL (`.../pull/12`). Typing `#12` in a comment becomes a link.
+- Closed PRs keep their commits on GitHub, so nothing is lost.
+
 ## `-d` vs `-D`
 
 - `git branch -d` refuses to delete a branch whose work isn't in `main`. Treat a refusal as a warning and confirm the merge first.
 - After a **squash** merge, `-d` refuses even though the work is in `main` (the commits look different). Use `-D` only after confirming the PR merged.
+- **Experiment branches that were never merged** need `-D`. Safe when the winner's code is already in `main` and the loser is being dropped on purpose.
+
+## Branches on GitHub (the remote)
+
+```bash
+git ls-remote --heads origin                   # which branches GitHub actually has
+git push origin --delete <branch> <branch>     # delete remote branches
+```
+
+If a branch isn't in `ls-remote`, the push never happened.
 
 ## What triggers CI
 
 CI runs on whatever the workflow file (`.github/workflows/*.yml`) says, often `pull_request` into `main` and `push` to `main`. A pushed feature branch with no PR may run nothing. Rules in `AGENTS.md` describe policy; they don't start anything.
+
+## Preview deployments per branch
+
+With the repo connected to Vercel, every pushed branch gets its own **Preview Deployment** (draft PRs included, because Vercel reacts to the push). Find the link in the Vercel bot's PR comment or under **Deployments**.
+
+- **Env vars are set per environment** (Production / Preview / Development). If Preview is missing them, the preview breaks while production works.
+- Previews require a Vercel login by default (**Deployment Protection**). Share links rather than turning protection off.
+- **The Vercel check and the CI check are different.** Vercel = "it built and deployed." CI = "lint, types, tests passed." Read both.
+
+## Vocabulary
+
+"Pull" in conversation often means **pull request**, not `git pull`. "Push but don't pull" usually means *push the branch, but don't merge the PR*.
 
 ## When CI is stuck
 
