@@ -30,14 +30,37 @@ A generative UI tool doesn't know your repo. It starts from its own stack (v0 de
 
 So its prompt needs **guardrail lines**: "Tailwind only," "no imports except React," "static markup, no `'use client'`," "named export `X`." Each one closes a gap between the tool's defaults and your repo. A coding agent inside the repo already has those rules from `AGENTS.md` and rules files, which is why the direct route needs fewer of them (see [Working with AI Agents](./working-with-agents.md)).
 
-## Shared names: design variables follow code tokens
+## Shared names: the source of truth does the naming
 
-Design variables are the design version of a ubiquitous language (see [Domain & Glossary](./domain-and-glossary.md)). When a fill is bound to `primary` and the code has a `primary` token, the agent writes `bg-primary` and nothing gets lost. When the fill is a raw hex value, the agent has to guess, and guesses turn into drift (`p-[18px]`, `bg-[#2F5D50]`).
+Design variables are the design version of a ubiquitous language (see [Domain & Glossary](./domain-and-glossary.md)). When a fill is bound to `Surface/default` and the code has a `surface` token, the agent writes `bg-surface` and nothing gets lost. When the fill is a raw hex value, the agent has to guess, and guesses turn into drift (`p-[18px]`, `bg-[#2F5D50]`).
 
-- **Code tokens come first; design variables copy their names.** The code is what ships.
-- Keep the set small: semantic colors (`background`, `foreground`, `primary`, `muted`, `border`), the spacing scale, one radius.
+- **One vocabulary, one owner.** Decide which side is the source of truth, and let the other side copy its names. When the design file is the source of truth (a finished design system), **tokens mirror the variable names**: `Surface/default` → `surface`, `Surface/brand` → `surface-brand`. Then a person or agent can go from variable to class name without a lookup table.
+- **Don't rename tokens to match an old doc.** If a doc's examples (`bg-primary`) don't match the real tokens, fix the doc.
+- Keep the set small: semantic colors, the spacing scale, one radius, the font families.
 - **Defined is not bound.** A variable can exist in the file without being applied to the layer. Read the frame: if it reports names instead of hex/px, it's bound.
 - Component property names should match the data's field names, or the mapping should be written down.
+
+## Trace every token to its source
+
+After a generated component lands, check that every token it uses has a source. A short table is enough:
+
+| Design variable | Token in code | Utility used |
+| --- | --- | --- |
+| `Surface/default` | `--color-surface` | `bg-surface` |
+| none (status green) | `--color-available` | `text-available` |
+
+Rows with **none** are tokens the agent invented. Each one needs a decision you make, not the agent:
+
+- **A real design value with no variable: fix it at the source.** Create the variable in the design file, bind it, read the frame again, and rename the token to match. If you don't fix it yet, leave a comment on the token ("unbound in Figma") so the gap stays visible.
+- **A placeholder (e.g. a gray box standing in for a photo): keep it, comment it, and record when it goes away** ("delete when real avatars arrive"). A temporary token with no removal condition never gets removed.
+
+Read the variables with a read-only request: *"List the variables and styles used in this frame, with name and value. Do not edit any files."*
+
+## Small tweaks: change the design first
+
+For a change to an existing component, **edit the frame first, then ask the agent to make the code match**. If you change the code first, the next mismatch check reports a difference you created yourself, and the design file stops being the source of truth.
+
+Keep the tweak small and scoped: one visual change, one file. Name the file in the prompt and add a scope limit ("Only edit `X`. If anything else should change, tell me and don't change it"). The mismatch check afterward should show your change resolved and nothing new. Older mismatches that remain are **leftovers**: note them and fix them in their own PR (see [Git Workflow](./git-workflow.md), "One PR, one change").
 
 ## Missing tokens fail silently
 
@@ -71,6 +94,13 @@ Two things don't carry over and have to be asked for on purpose:
 
 A component that only draws (a card, a badge) gets its data as **props** and makes no data calls. Sample values come from the parent while the markup settles; wiring real data is a separate step after the markup is stable. A path-scoped rule (e.g. one applying to `components/ui/**`) can enforce this.
 
+## Specifics: tokens in Tailwind v4
+
+- A **design token** is a named design value used by name instead of by number. In Figma it's a variable; in a Tailwind v4 repo it's a theme variable inside `@theme` in `app/globals.css`.
+- **The namespace creates the utilities.** `--color-surface-brand: #4e12be` is the whole reason `bg-surface-brand`, `text-surface-brand`, and `border-surface-brand` work. Any name inside `--color-*` is allowed. Fonts use `--font-*` (`--font-display` → `font-display`).
+- **`globals.css` is the list.** Don't copy the token list into `AGENTS.md`; state the rule and the naming convention there and point to the file.
+- **Fixed values don't follow the theme.** A token with a literal value stays the same in light and dark mode. If the design has light and dark versions, that's a job for design-file modes plus mode-aware tokens.
+
 ## Specifics: Figma + Cursor
 
 - **Install:** the remote Figma MCP server via the Cursor plugin (`/add-plugin figma`, then Connect → Allow access). No desktop app needed.
@@ -78,5 +108,8 @@ A component that only draws (a card, a badge) gets its data as **props** and mak
 - **Link one layer, not the file.** Select the frame → right-click → **Copy link to selection** (`Cmd L`). The `node-id` in the URL scopes the read to that layer.
 - **Pick the most complete variant** for a first read, so you can check every field.
 - **First read is read-only:** ask the agent to describe the frame and write no files. If the description matches, the connection works.
+- **The remote server needs the link in the prompt.** Prompting from "my current selection" only works with the desktop server.
+- **Two tools to know:** `get_design_context` is the main design-to-code read; `get_variable_defs` lists the variables (color, spacing, type) a selection uses, which is how you fill the trace table.
+- **Selecting a layer inside a group:** keep clicking into the group (or double-click) until the layer itself is selected before you change its size.
 - **Create variables:** with nothing selected, open **Local variables** → create a collection → add Color / Number variables. Bind them from the variable icon next to a fill, or from the padding/gap fields in auto layout.
 - Never paste access tokens or private links into chats or docs.

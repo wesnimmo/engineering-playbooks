@@ -84,6 +84,16 @@ Group changes into commits that read in order, e.g. `feat:` tokens → `test:` (
 git log --oneline main..HEAD      # commits on this branch that main doesn't have
 ```
 
+## One PR, one change
+
+A PR should do one thing a reviewer can check in one pass. While you work you'll notice other problems (leftover mismatches, a stale doc, a token to rename). **Write them down; don't fix them in this PR.** Each gets its own branch and PR, or at least its own commit with the right prefix:
+
+- `docs:` for docs that now match the repo
+- `chore:` for renames that change no behavior (e.g. a token renamed to match its design variable)
+- `fix:` for an actual defect
+
+Mixing them hides the real change in the diff and makes a revert take out more than you meant.
+
 ## Experiments: compare two approaches fairly
 
 When you're choosing between two ways of doing something, build both and measure.

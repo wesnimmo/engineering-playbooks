@@ -14,9 +14,9 @@ My personal, evolving knowledge base for building software well — written as I
 | [Testing: MSW + TDD](./playbooks/testing-msw-tdd.md) | Mocking the network boundary with MSW, the test-environment rule, and the two testing recipes. |
 | [Env & Deployment](./playbooks/env-and-deployment.md) | The `NEXT_PUBLIC_` security boundary, `.env.example` vs `.env.local`, why green CI ≠ deployed, and least privilege. |
 | [Data-Layer Security](./playbooks/data-layer-security.md) | Enforce at the data layer, deny by default, views as public contracts, why green tests don't prove security, forward-only migrations. |
-| [Git Workflow](./playbooks/git-workflow.md) | The branch → PR → merge → cleanup loop, commit prefixes, merge styles, branch protection, experiment branches, landing a winner cleanly, and preview deployments. |
-| [Working with AI Agents](./playbooks/working-with-agents.md) | Docs vs. environment permissions, where agent instructions live, the autonomy line, guardrail vs. task lines, verifying in a fresh chat, measuring before deciding. |
-| [Design to Code](./playbooks/design-to-code.md) | Choosing the route by how finished a design is, highest-fidelity sources, design variables that follow code tokens, silent token gaps, and checking against the frame. |
+| [Git Workflow](./playbooks/git-workflow.md) | The branch → PR → merge → cleanup loop, commit prefixes, merge styles, branch protection, one PR per change, experiment branches, landing a winner cleanly, and preview deployments. |
+| [Working with AI Agents](./playbooks/working-with-agents.md) | Docs vs. environment permissions, where agent instructions live, the autonomy line, guardrail vs. task lines, scope limits, verifying in a fresh chat, measuring before deciding, never editing ADRs, keeping docs true. |
+| [Design to Code](./playbooks/design-to-code.md) | Choosing the route by how finished a design is, highest-fidelity sources, tokens that mirror the source of truth's names, tracing tokens to their source, design-first small tweaks, silent token gaps, and checking against the frame. |
 
 ## How I use this
 

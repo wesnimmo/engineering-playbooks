@@ -58,6 +58,14 @@ Every line in a prompt is one of two kinds:
 
 **If you keep writing the same guardrail line, it belongs in `AGENTS.md` or a rules file, not in the prompt.** When an agent breaks a rule your context files already state, that's a finding about those files (unclear, not loaded, wrong scope), not only about the agent. Counting guardrail lines is a cheap measure of how well your context files work: a tool that knows the repo should need close to none.
 
+## Give every generation a scope limit
+
+An agent asked for one component will happily edit config, add tests, or touch global styles too. Without a limit, a small task turns into a big diff you didn't ask for. Add the limit to `AGENTS.md`:
+
+> *Only edit the files you were asked to edit. Report anything else that should change instead of changing it.*
+
+The first time you use a route on an existing file, repeat the limit in the prompt too. If the agent still breaks a rule, add **one** correcting line and note which rule it broke. That note tells you which context file needs work.
+
 ## Separate generating from verifying
 
 The agent that wrote something remembers its choices and tends to defend them. **Run the check in a fresh chat**, and make it read-only: *"Compare X to Y. Do not edit any files. List the mismatches."* You decide what to fix. An agent that rewrites the file when you only asked for a list has skipped the check.
@@ -88,3 +96,13 @@ A fresh chat also tests your docs: if a new agent with no history does the next 
 | **Living state** | `NOTES.md`, `CONTEXT.md`, `AGENTS.md`, learning records | Updated as things change |
 
 New facts about current state go in living files. Write a new dated handover only when a chat is about to run out of room; never edit an old one. A new chat reads snapshots for **background** and living files for **current state**. When they disagree, say so in the opening prompt, e.g. *"NOTES.md is more recent than the handover's project-state section."*
+
+**Never edit an ADR.** It records what was decided at the time. When an ADR and a living file disagree (e.g. the ADR says "the scope limit in `AGENTS.md` exists" but it doesn't), **fix the living file**, and the ADR becomes true. If the decision itself changes, write a new ADR that supersedes the old one.
+
+## A wrong doc is worse than no doc
+
+An agent follows `AGENTS.md` confidently. If it says "use `bg-primary`" and no such token exists, the agent writes a class that silently does nothing (see [Design to Code](./design-to-code.md), "Missing tokens fail silently"). With no doc, it would at least have looked.
+
+- **Check docs against the repo after a merge**, especially examples: token names, file paths, commands.
+- **State the rule; point to the list.** Don't copy a list into a doc when a file already is the list (`globals.css` for tokens, `package.json` for scripts). A copied list goes stale the first time someone adds an entry.
+- **Check that the docs commit actually contains the doc.** A `docs:` commit can land with only one of the files it was meant to change.
